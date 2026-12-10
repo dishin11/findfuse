@@ -1,30 +1,71 @@
-# FindFuse
+# 🔎 FindFuse
 
-**FindFuse** is an AI-powered discovery and research application built around a modular Python backend and a browser-based interface. The project separates agent workflows, AI integration, configuration, data storage, and prompt definitions so each part can be developed and maintained independently.
+**An AI-powered Lost & Found platform that helps people recover lost belongings.**
 
-> This repository contains the application source, static frontend assets, and setup files.
+FindFuse uses a multi-agent workflow to analyse item reports, discover potential matches across locations, verify ownership using private details, and coordinate a safer handover. The app is designed to run locally with **FastAPI, SQLite, and a lightweight browser interface**—without a separate database server or frontend build step.
 
-## Project structure
+## ✨ Key features
+
+- **Lost and found reporting** with item descriptions, photos, date/time, and location.
+- **AI-assisted item intake** that extracts useful attributes such as category, colour, brand, material, and distinctive marks.
+- **Intelligent matching** that ranks potential matches using visual and text similarity, time plausibility, and geographic distance.
+- **Private ownership verification** using details that only the real owner should know.
+- **Owner–finder chat** with agent-assisted checks of hidden details.
+- **Recovery coordination** with a suggested public pickup point, pickup window, and simulated notifications.
+- **Agent activity timeline** so users can follow the work performed by the system.
+- **Local fallback mode** so the core demo can run even when a Gemini API key is not configured.
+
+## 🧠 How it works
+
+1. **Report an item.** A person submits a lost or found item with a description and location.
+2. **Analyse the report.** The Intake Agent extracts structured attributes from the report and image when AI is available.
+3. **Find possible matches.** The Matching Agent compares opposite-type reports and ranks candidates.
+4. **Verify the owner.** The Verification Agent asks questions based on private details or evaluates the owner–finder conversation.
+5. **Arrange recovery.** Once ownership is verified, the Recovery Agent prepares a handover plan and simulated notifications.
+
+### Agent workflow
+
+| Agent | Responsibility |
+|---|---|
+| Intake | Extract item attributes from the report |
+| Matching | Rank likely lost/found pairs and explain match scores |
+| Verification | Ask hidden-detail questions and assess ownership |
+| Verification chat | Evaluate details shared in the owner–finder conversation |
+| Notification & Recovery | Prepare handover guidance and simulated notifications |
+
+**Match confidence** combines visual similarity, description similarity, time, and distance. The README supplied with the project describes the weighting as 35% visual, 30% description, 15% time, and 20% distance. Matches below the configured confidence threshold are not shown.
+
+## 🛠️ Tech stack
+
+- **Backend:** Python, FastAPI
+- **Database:** SQLite
+- **AI integration:** Google Gemini (optional)
+- **Frontend:** HTML, vanilla JavaScript, prebuilt Tailwind CSS
+- **Maps:** Leaflet/OpenStreetMap when available, with a built-in schematic fallback
+
+## 📁 Project structure
 
 ```text
 findfuse/
 ├── app/
-│   ├── agents.py       # Agent workflows and orchestration
-│   ├── ai.py           # AI service integration
-│   ├── config.py       # Application configuration
-│   ├── db.py           # Database operations
-│   ├── main.py         # Application entry point and routes
-│   └── prompts.py      # Prompt templates and instructions
+│   ├── __init__.py
+│   ├── agents.py       # Agent workflows and local matching engines
+│   ├── ai.py           # Gemini integration and safe fallback handling
+│   ├── config.py       # Environment and application configuration
+│   ├── db.py           # SQLite schema, helpers, and demo seed data
+│   ├── main.py         # FastAPI application and API routes
+│   └── prompts.py      # Agent prompts
 ├── static/
-│   ├── index.html      # Browser interface
-│   └── tailwind.css    # Frontend styles
-├── .env.example        # Example environment configuration
+│   ├── index.html      # Browser application
+│   └── tailwind.css    # Prebuilt styles
+├── .env.example
 ├── .gitignore
-├── requirements.txt    # Python dependencies
-└── run.sh              # Startup helper
+├── requirements.txt
+├── run.sh
+└── README.md
 ```
 
-## Getting started
+## 🚀 Getting started
 
 ### 1. Clone the repository
 
@@ -33,7 +74,7 @@ git clone https://github.com/dishin11/findfuse.git
 cd findfuse
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create a virtual environment
 
 **macOS / Linux**
 
@@ -55,71 +96,96 @@ py -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+### 4. Configure the application
 
-Create your local environment file from the example:
+Copy the example environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Open `.env` and fill in the configuration values required by your environment. Keep real API keys, passwords, and other secrets private. **Never commit your populated `.env` file.**
+Add your Gemini API key to `.env` if you want to enable Gemini-powered analysis. The application also supports a local fallback mode when no key is configured.
 
-### 5. Run the application
+Common configuration options documented by the project:
+
+| Variable | Purpose |
+|---|---|
+| `GEMINI_API_KEY` | Optional key for Gemini AI calls |
+| `GEMINI_MODEL` | Gemini model name |
+| `FINDIT_DB` | SQLite database file location |
+| `FINDIT_SEED` | Whether to seed demo records |
+| `MIN_MATCH_CONFIDENCE` | Minimum match confidence to display |
+| `AI_TIMEOUT_SECONDS` | AI request timeout |
+
+Keep real credentials in your local `.env` file. **Never commit API keys, passwords, or other secrets.**
+
+### 5. Start FindFuse
 
 ```bash
 chmod +x run.sh
 ./run.sh
 ```
 
-If the startup script reports an error, check that your virtual environment is active, dependencies are installed, and the required values in `.env` are configured.
+The project README also documents this direct alternative:
 
-## Application design
+```bash
+uvicorn app.main:app --reload --port 8000
+```
 
-FindFuse is organized into focused modules:
+Open **http://localhost:8000** in your browser. Interactive API documentation is available at **http://localhost:8000/docs**.
 
-- **Agent workflows** — agent-related logic is kept in `app/agents.py`.
-- **AI integration** — AI provider and model interaction is isolated in `app/ai.py`.
-- **Prompt management** — prompt templates are maintained in `app/prompts.py`.
-- **Data layer** — database-related operations are grouped in `app/db.py`.
-- **Web application** — application startup and route handling are in `app/main.py`.
-- **User interface** — the static browser interface and styles are in `static/`.
+## 🎬 Demo walkthrough
 
-This modular structure makes it easier to understand the codebase, test individual components, and extend the application.
+The project includes seeded sample records and a demo workflow. A typical demonstration is:
 
-## Configuration and security
+1. Select **Run demo** in the application.
+2. Follow the Agent Log or Timeline to see the workflow progress.
+3. Use the demo verification answers or test the owner–finder chat.
+4. Review the ownership verdict and match explanation.
+5. Arrange the pickup and mark the item as returned.
 
-- Use `.env.example` as the template for local configuration.
-- Store credentials and API keys only in your local `.env` file or a secure deployment secret manager.
-- Do not commit private keys, tokens, passwords, database files, or personal data.
-- Review configuration and external-service requirements before deploying publicly.
+The app can demonstrate its local fallback workflow without a Gemini key. Gemini enables the AI-powered vision and text calls when configured.
 
-## Development
+## 🗺️ Location and maps
 
-A typical local development workflow:
+The report flow includes a map picker for choosing or adjusting an item location. The project README describes support for searching a place, using the device location, and dragging a map pin. Map tiles are loaded through OpenStreetMap/Leaflet when network access is available; a built-in schematic map is provided as a fallback.
 
-1. Create and activate the virtual environment.
-2. Install the packages from `requirements.txt`.
-3. Configure the local `.env` file.
-4. Run the application using `./run.sh`.
-5. Make changes in the relevant module under `app/` or assets under `static/`.
+## 🔌 API overview
 
-## Contributing
+The FastAPI backend exposes endpoints for:
 
-Contributions and suggestions are welcome.
+- Application configuration and item listing/creation
+- Item details and rematching
+- Match details and ownership verification
+- Owner–finder messages and chat-based verification
+- Recovery planning and return status
+- Agent activity and simulated notifications
+- Running the demo workflow
+
+For the complete interactive endpoint list, run the app and visit **http://localhost:8000/docs**.
+
+## 🔐 Security and current scope
+
+FindFuse is a prototype/demo project. The supplied project documentation notes that authentication, real email or push delivery, and a dedicated image-storage service are not included. Finder-side private notes require appropriate access controls before production use.
+
+- Do not commit your local `.env` file or API keys.
+- Use a secure secret manager for deployed environments.
+- Add authentication and authorization before exposing private item details or finder notes publicly.
+- Treat simulated notifications and demo data as demonstration functionality, not live delivery.
+
+## 🤝 Contributing
 
 1. Fork the repository.
-2. Create a feature branch: `git checkout -b feature/your-change`.
-3. Make focused changes and test them locally.
-4. Commit your work: `git commit -m "Add: describe your change"`.
-5. Push the branch and open a Pull Request.
+2. Create a feature branch: `git checkout -b feature/your-feature`.
+3. Make and test your changes.
+4. Commit: `git commit -m "Add: describe your change"`.
+5. Push your branch and open a Pull Request with a clear summary.
 
-Please include a clear description of the problem, the changes made, and any relevant screenshots or test notes for UI changes.
+## 📄 License
 
-## License
-
-No license has been specified yet. Unless a license is added to this repository, the source is provided without an explicit open-source license; contact the repository owner before redistributing or reusing it.
+No license file is currently included. Unless a license is added, reuse and redistribution are not granted by an explicit open-source license.
 
 ---
 
-**Repository:** [github.com/dishin11/findfuse](https://github.com/dishin11/findfuse)
+Built as an AI-powered Lost & Found project.  
+**Repository:** https://github.com/dishin11/findfuse
